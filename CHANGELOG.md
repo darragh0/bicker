@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-04
+
+### Fixed
+
+- Errors from a `parse=`/`each=` converter show its `ValueError` message, e.g.
+  `--runs: must be at least 1, got 0`, instead of a misleading "expects int"
+
 ## [2.2.0] - 2026-11-27
 
 ### Added
@@ -56,7 +63,8 @@ Initial release.
 - Colored output on terminals, respecting `NO_COLOR`
 - Python 3.12+, no dependencies
 
-[Unreleased]: https://github.com/darragh0/bicker/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/darragh0/bicker/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/darragh0/bicker/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/darragh0/bicker/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/darragh0/bicker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/darragh0/bicker/compare/v1.0.0...v2.0.0
