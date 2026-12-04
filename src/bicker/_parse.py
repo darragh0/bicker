@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast, final
 
 from bicker._help import HelpConfig, HelpRenderer
-from bicker._spec import collect_spec
+from bicker._spec import as_text, collect_spec
 from bicker._style import Style, Styles, style, value_style
 
 if TYPE_CHECKING:
@@ -271,7 +271,15 @@ def _convert(label: str, field: Field, raw: str) -> object:
     if isinstance(typ, type) and not isinstance(value, typ):
         msg = f"{field.name!r} is {typ.__name__}, but its converter returned {type(value).__name__}"
         raise TypeError(msg)
+
+    if limit_error := field.constraints.error(value, _show):
+        msg = f"{style(label, field.style)}: {limit_error}"
+        raise _ParseError(msg)
     return value
+
+
+def _show(value: object) -> str:
+    return style(as_text(value), value_style(value))
 
 
 def _convert_choice(label: str, field: Field, raw: str) -> object:

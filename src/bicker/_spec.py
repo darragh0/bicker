@@ -8,6 +8,7 @@ from pathlib import Path
 from types import GenericAlias, NoneType, UnionType
 from typing import (
     TYPE_CHECKING,
+    Annotated,
     Final,
     Literal,
     TypeAliasType,
@@ -18,6 +19,7 @@ from typing import (
     get_type_hints,
 )
 
+from bicker._constraints import Constraints
 from bicker._declare import COMMAND_NAMES_ATTR, CommandDeclaration, CommandNames, Declaration
 from bicker._style import Styles
 
@@ -50,6 +52,8 @@ class Field:
     # The type values are parsed as, e.g. `int` (for `int | None`), `list[str]` or `Literal["a"]`
     typ: object
     decl: Declaration
+    # From `Annotated` metadata, checked on each value (a list's items)
+    constraints: Constraints
 
     @property
     def long_key(self) -> str | None:
@@ -195,7 +199,7 @@ def collect_spec(
     command_attr: str | None = None
     command_classes: tuple[type[object], ...] = ()
     command_required = True
-    hints: dict[str, object] = get_type_hints(cls)
+    hints: dict[str, object] = get_type_hints(cls, include_extras=True)
 
     for name, typ in hints.items():
         decl = getattr(cls, name, None)
@@ -267,16 +271,18 @@ def _command_names(cls: type[object]) -> tuple[str, tuple[str, ...]]:
 
 
 def _field(name: str, typ: object, decl: Declaration) -> Field:
-    field = Field(name=name, typ=_parsed_type(typ), decl=decl)
+    typ, metadata = _parsed_type(name, typ)
+    field = Field(name=name, typ=typ, decl=decl, constraints=Constraints.read(name, metadata))
     _check_type(field)
     _check_converter(field)
     _check_nargs(field)
+    _check_constraints(field)
     return field
 
 
 def _command_classes(name: str, typ: object) -> tuple[tuple[type[object], ...], bool]:
     """Get the classes in a `cmd()` annotation, and whether it's required (no `| None`)."""
-    typ = _expand_aliases(typ)
+    typ, _ = _unwrap(typ)
     members: tuple[object, ...] = get_args(typ) if get_origin(typ) is UnionType else (typ,)
     required = NoneType not in members
     members = tuple(m for m in members if m is not NoneType)
@@ -287,25 +293,41 @@ def _command_classes(name: str, typ: object) -> tuple[tuple[type[object], ...], 
     return classes, required
 
 
-def _parsed_type(typ: object) -> object:
-    """Get the type to parse values as: `T` for `T | None`, with `type X = ...` aliases expanded."""
-    typ = _expand_aliases(typ)
+def _parsed_type(name: str, typ: object) -> tuple[object, tuple[object, ...]]:
+    """Get the type to parse values as, and each value's `Annotated` metadata.
+
+    `T | None` becomes `T`, and `type X = ...` aliases and `Annotated` are unwrapped, including
+    inside `list[X]`.
+    """
+    typ, metadata = _unwrap(typ)
     if get_origin(typ) is UnionType:
         args: tuple[object, ...] = get_args(typ)
         # Only `T | None` has one non-None member; `int | str` stays unsupported
         if len(non_none := [arg for arg in args if arg is not NoneType]) == 1:
-            typ = _expand_aliases(non_none[0])
-    return typ
+            typ, inner = _unwrap(non_none[0])
+            metadata = (*metadata, *inner)
+
+    if get_origin(typ) is not list:
+        return typ, metadata
+    if Constraints.read(name, metadata) != Constraints():
+        msg = f"{name!r} is a list, so limit its items (list[Annotated[...]]) or count (nargs=)"
+        raise TypeError(msg)
+    items: tuple[object, ...] = get_args(typ)
+    item, metadata = _unwrap(items[0])
+    return GenericAlias(list, (item,)), metadata
 
 
-def _expand_aliases(typ: object) -> object:
-    """Replace `type X = ...` aliases with what they stand for, including inside `list[X]`."""
-    while isinstance(typ, TypeAliasType):
-        typ = cast("object", typ.__value__)
-    if get_origin(typ) is list:
-        args: tuple[object, ...] = get_args(typ)
-        return GenericAlias(list, (_expand_aliases(args[0]),))
-    return typ
+def _unwrap(typ: object) -> tuple[object, tuple[object, ...]]:
+    """Expand `type X = ...` aliases and strip `Annotated`, collecting its metadata."""
+    metadata: tuple[object, ...] = ()
+    while True:
+        if isinstance(typ, TypeAliasType):
+            typ = cast("object", typ.__value__)
+        elif get_origin(typ) is Annotated:
+            inner, *extra = cast("tuple[object, ...]", get_args(typ))
+            typ, metadata = inner, (*metadata, *extra)
+        else:
+            return typ, metadata
 
 
 def as_text(value: object) -> str:
@@ -355,6 +377,25 @@ def _check_nargs(field: Field) -> None:
     if low < 0 or (high is not None and high < max(low, 1)):
         msg = f"{field.name!r} has invalid nargs {field.decl.nargs!r}"
         raise TypeError(msg)
+
+
+def _check_constraints(field: Field) -> None:
+    """Check the limits fit the type, and the default is within them."""
+    constraints, typ = field.constraints, field.value_typ
+    if constraints.has_bounds and typ is not int and typ is not float:
+        msg = f"{field.name!r} has gt/ge/lt/le limits, so it must be an int or float"
+        raise TypeError(msg)
+    if constraints.has_lengths and typ is not str:
+        msg = f"{field.name!r} has min_length/max_length limits, so it must be a str"
+        raise TypeError(msg)
+
+    default = field.decl.default
+    if default is MISSING or default is None:
+        return
+    for value in cast("list[object]", default) if field.is_list else [default]:
+        if reason := constraints.error(value, repr):
+            msg = f"{field.name!r} default: {reason}"
+            raise TypeError(msg)
 
 
 def _check_keys(fields: Sequence[Field]) -> None:

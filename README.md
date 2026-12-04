@@ -102,6 +102,18 @@ class Args:
 
 A list positional must come last, unless `nargs` fixes its count.
 
+**Limits** come from `Annotated` markers, and are checked on each value:
+
+- `gt`, `ge`, `lt`, `le` for numbers; `min_length`, `max_length` for strings
+- Any marker with these attributes works: from annotated-types, pydantic, your own, or bicker's `PositiveInt`,
+  `NonNegativeInt`, `PositiveFloat` and `NonNegativeFloat`
+
+```python
+class Args:
+    runs: PositiveInt = opt(1)  # error: --runs: must be at least 1, got 0
+    name: Annotated[str, MaxLen(20)] = opt("run")  # from annotated_types
+```
+
 Mistakes in the class itself (e.g. an unsupported type or a key used twice) raise `TypeError` as soon as `parse_args`
 runs.
 
