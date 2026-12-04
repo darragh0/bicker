@@ -119,10 +119,12 @@ class HelpRenderer:
                 sections.append(self._section(title, lines))
         if examples:
             sections.append(self._section("Examples", map(self._example, examples)))
-        if epilog:
-            sections.append(epilog)
 
-        return "\n\n".join(sections)
+        text = "\n\n".join(sections)
+        if epilog:
+            # Whitespace (e.g. "\n" for a trailing blank line) is added as is, not as a section
+            text += epilog if epilog.isspace() else f"\n\n{epilog}"
+        return text
 
     def usage(self) -> str:
         # Required options are listed even in shorthand usage, since they must be given

@@ -57,6 +57,10 @@ def test_help_shorthand_usage_and_epilog(capsys: pytest.CaptureFixture[str]) -> 
     assert out.endswith("\n\nSee the docs.\n")
 
 
+def test_blank_epilog_adds_only_its_own_newlines(capsys: pytest.CaptureFixture[str]) -> None:
+    assert help_text(capsys, "-h", epilog="\n").endswith("Show this message and exit\n\n")
+
+
 def test_help_wins_over_other_errors(capsys: pytest.CaptureFixture[str]) -> None:
     assert help_text(capsys, "--nope", "-h").startswith("Usage: tool")
 
