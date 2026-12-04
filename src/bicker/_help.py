@@ -4,7 +4,7 @@ import shutil
 from dataclasses import MISSING, dataclass
 from typing import TYPE_CHECKING, Final, Literal, TextIO, cast, final
 
-from bicker._spec import as_text, exclusive_groups
+from bicker._spec import as_text
 from bicker._style import Style, Styles, style, value_style, visible_len
 
 if TYPE_CHECKING:
@@ -127,34 +127,62 @@ class HelpRenderer:
         return text
 
     def usage(self) -> str:
-        # Required options are listed even in shorthand usage, since they must be given
+        spec = self._spec
+        # Required options and `any_of=` groups are listed even in shorthand usage, since they
+        # must be given
         shown = self._options
         options: list[str] = []
         if self._options and self._cfg.use_shorthand_usage:
-            shown = tuple(field for field in self._options if field.is_required)
+            shown = tuple(f for f in self._options if f.is_required or f.decl.any_of is not None)
             options.append(self._st("options", Styles.USAGE_OPT))
 
-        # Options that can't be given together are shown as one: `[--json | --yaml]`
-        groups = exclusive_groups(self._options)
+        # An `any_of=` group is shown once, in place of its first positional or else first member
+        anchors = {
+            next((field for field in members if field.decl.is_pos), members[0]): members
+            for members in spec.any_of.values()
+        }
+
         for field in shown:
-            if (tag := field.decl.exclusive) is None:
+            if field in anchors:
+                options.append(self._any_of_usage(anchors[field]))
+            elif field.decl.any_of is not None:
+                continue
+            elif (tag := field.decl.exclusive) is None:
                 options.append(self._usage_option(field))
-            elif field is groups[tag][0]:
+            elif field is spec.exclusive[tag][0]:
+                # Options that can't be given together are shown as one: `[--json | --yaml]`
                 choices = " | ".join(
-                    self._usage_key(member) + self._ellipsis(member) for member in groups[tag]
+                    self._usage_key(member) + self._ellipsis(member)
+                    for member in spec.exclusive[tag]
                 )
                 options.append(self._st(choices, Styles.USAGE_OPT))
 
         positionals = [
-            self._pos_label(field, Styles.USAGE_OPTIONAL_POS) for field in self._positionals
+            self._any_of_usage(anchors[field])
+            if field in anchors
+            else self._pos_label(field, Styles.USAGE_OPTIONAL_POS)
+            for field in self._positionals
+            if field in anchors or field.decl.any_of is None
         ]
-        if attr := self._spec.command_attr:
+        if attr := spec.command_attr:
             optional_style = Styles.USAGE_OPTIONAL_POS
-            command_style = Styles.COMMAND if self._spec.command_required else optional_style
+            command_style = Styles.COMMAND if spec.command_required else optional_style
             positionals.append(self._st(attr, command_style))
         heading = [self._st("Usage", Styles.HEADING), self._st(self._prog, Styles.PROG)]
 
         return " ".join([*heading, *options, *positionals])
+
+    def _any_of_usage(self, members: Sequence[Field]) -> str:
+        """`(DIR | -g BNF)...` for at least one of them, or `(--json | --yaml)` for exactly one."""
+        choices = " | ".join(
+            self._pos_label(member, Styles.POS)
+            if member.decl.is_pos
+            else self._usage_key(member) + self._ellipsis(member)
+            for member in members
+        )
+        exactly_one = members[0].decl.exclusive is not None
+        many = "" if exactly_one else self._st("...", Styles.ELLIPSIS)
+        return self._st(choices, Styles.USAGE_GROUP) + many
 
     def _st(self, text: str, style_: Style) -> str:
         return style(text, style_, self._stream)

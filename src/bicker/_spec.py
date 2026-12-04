@@ -22,7 +22,7 @@ from bicker._declare import COMMAND_NAMES_ATTR, CommandDeclaration, CommandNames
 from bicker._style import Styles
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from bicker._style import Style
 
@@ -163,6 +163,9 @@ class Spec:
     aliases: tuple[str, ...]
     options: tuple[Field, ...]
     positionals: tuple[Field, ...]
+    # Fields by their `exclusive=` and `any_of=` tags, in declaration order
+    exclusive: Mapping[str, tuple[Field, ...]]
+    any_of: Mapping[str, tuple[Field, ...]]
     # The `cmd()` attribute's name, and its commands by name; `None` and empty without one
     command_attr: str | None
     commands: Mapping[str, Spec]
@@ -210,9 +213,12 @@ def collect_spec(
 
     options = tuple(field for field in fields if not field.decl.is_pos)
     positionals = tuple(field for field in fields if field.decl.is_pos)
+    exclusive = _tagged((field.decl.exclusive, field) for field in options)
+    any_of = _tagged((field.decl.any_of, field) for field in fields)
     _check_keys(options)
     _check_inherited(options, inherited)
-    _check_exclusive(options)
+    _check_exclusive(exclusive)
+    _check_any_of(any_of, exclusive)
     _check_reserved(options, reserved)
     _check_positional_order(positionals)
     if command_attr and positionals:
@@ -237,6 +243,8 @@ def collect_spec(
         aliases=aliases,
         options=options,
         positionals=positionals,
+        exclusive=exclusive,
+        any_of=any_of,
         command_attr=command_attr,
         commands=commands,
         command_required=command_required,
@@ -392,23 +400,45 @@ def _check_inherited(options: Sequence[Field], inherited: Sequence[Field]) -> No
             raise TypeError(msg)
 
 
-def exclusive_groups(options: Sequence[Field]) -> dict[str, list[Field]]:
-    """Group the options that can't be given together, by their `exclusive=` tag."""
+def _tagged(tagged: Iterable[tuple[str | None, Field]]) -> dict[str, tuple[Field, ...]]:
+    """Group fields by tag, skipping untagged ones."""
     groups: dict[str, list[Field]] = {}
-    for field in options:
-        if field.decl.exclusive is not None:
-            groups.setdefault(field.decl.exclusive, []).append(field)
-    return groups
+    for tag, field in tagged:
+        if tag is not None:
+            groups.setdefault(tag, []).append(field)
+    return {tag: tuple(members) for tag, members in groups.items()}
 
 
-def _check_exclusive(options: Sequence[Field]) -> None:
-    for tag, members in exclusive_groups(options).items():
+def _check_exclusive(groups: Mapping[str, tuple[Field, ...]]) -> None:
+    for tag, members in groups.items():
         if len(members) == 1:
             msg = f"{members[0].name!r} is the only option with exclusive={tag!r}"
             raise TypeError(msg)
         if required := next((field for field in members if field.is_required), None):
             msg = f"{required.name!r} is required, so it can't be exclusive with other options"
             raise TypeError(msg)
+
+
+def _check_any_of(
+    groups: Mapping[str, tuple[Field, ...]], exclusive: Mapping[str, tuple[Field, ...]]
+) -> None:
+    for tag, members in groups.items():
+        # None of the group is `exclusive=` (at least one), or exactly its members are (one)
+        first = members[0].decl.exclusive
+        if first is None:
+            fits_exclusive = all(field.decl.exclusive is None for field in members)
+        else:
+            fits_exclusive = exclusive[first] == members
+
+        if len(members) == 1:
+            msg = f"{members[0].name!r} is the only argument with any_of={tag!r}"
+        elif required := next((field for field in members if field.is_required), None):
+            msg = f"{required.name!r} is required, so it can't have any_of={tag!r}"
+        elif not fits_exclusive:
+            msg = f"any_of={tag!r} must tag the same options as an exclusive= tag, or none"
+        else:
+            continue
+        raise TypeError(msg)
 
 
 def _check_reserved(fields: Sequence[Field], reserved: Mapping[str, str]) -> None:

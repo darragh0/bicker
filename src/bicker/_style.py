@@ -33,6 +33,7 @@ class Styles:
     HEADING: Final = Style("92;1", "{}:")
     USAGE_OPTIONAL_POS: Final = Style("2;96", "[{}]")
     USAGE_OPT: Final = Style("96;2", "[{}]")
+    USAGE_GROUP: Final = Style("96", "({})")
 
 
 def style(text: str, style_: Style, stream: TextIO | None = None) -> str:

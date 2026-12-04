@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast, final
 
 from bicker._help import HelpConfig, HelpRenderer
-from bicker._spec import collect_spec, exclusive_groups
+from bicker._spec import collect_spec
 from bicker._style import Style, Styles, style, value_style
 
 if TYPE_CHECKING:
@@ -117,8 +117,10 @@ def parse_args[T](
         all_options = [field for level in path for field in level.options]
         values, raw_positionals = _parse_options(all_options, argv)
         for level in path:
-            _check_exclusive(level.options, values)
+            _check_exclusive(level, values)
         values |= _parse_positionals(path[-1], raw_positionals)
+        for level in path:
+            _check_any_of(level, values)
     except _ParseError as e:
         print(f"{style('error', Styles.ERROR_PREFIX)} {e}", file=sys.stderr)
         if usage_on_error:
@@ -328,12 +330,22 @@ def _parse_positionals(spec: Spec, raw_positionals: Sequence[str]) -> dict[Field
     return values
 
 
-def _check_exclusive(options: Sequence[Field], values: Mapping[Field, object]) -> None:
-    for members in exclusive_groups(options).values():
+def _check_exclusive(spec: Spec, values: Mapping[Field, object]) -> None:
+    for members in spec.exclusive.values():
         if len(given := [field for field in members if field in values]) > 1:
-            keys = ", ".join(style(field.label, field.style) for field in given)
-            msg = f"{keys} can't be used together"
+            msg = f"{_labels(given)} can't be used together"
             raise _ParseError(msg)
+
+
+def _check_any_of(spec: Spec, values: Mapping[Field, object]) -> None:
+    for members in spec.any_of.values():
+        if not any(field in values for field in members):
+            msg = f"missing one of: {_labels(members)}"
+            raise _ParseError(msg)
+
+
+def _labels(fields: Sequence[Field]) -> str:
+    return ", ".join(style(field.label, field.style) for field in fields)
 
 
 def _check_count(label: str, field: Field, count: int) -> None:

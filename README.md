@@ -79,6 +79,8 @@ Each also takes:
   too
 - `group=` (options and flags): the help heading it's listed under, `Options` by default
 - `exclusive=` (options and flags): a tag shared by options that can't be given together, e.g. `"format"`
+- `any_of=`: a tag shared by arguments of which at least one must be given, e.g. `"input"` (positionals must be
+  optional); tag the same options `exclusive=` too for exactly one
 
 **Types:**
 
