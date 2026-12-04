@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-04
+
+### Added
+
+- `default_help=` on `pos()` and `opt()`: shown as `[default: ...]` in place of the default, e.g. for one computed after
+  parsing
+- Code spans in help text, as in Markdown: `` `x` `` is styled as code on a terminal, or like the argument it names (e.g.
+  `` `-v` ``)
+
 ## [2.5.0] - 2026-12-04
 
 ### Added
@@ -86,7 +95,8 @@ Initial release.
 - Colored output on terminals, respecting `NO_COLOR`
 - Python 3.12+, no dependencies
 
-[Unreleased]: https://github.com/darragh0/bicker/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/darragh0/bicker/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/darragh0/bicker/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/darragh0/bicker/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/darragh0/bicker/compare/v2.2.1...v2.4.0
 [2.2.1]: https://github.com/darragh0/bicker/compare/v2.2.0...v2.2.1
