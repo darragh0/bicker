@@ -73,6 +73,8 @@ Output is colored in a terminal, unless `NO_COLOR` is set.
 Each also takes:
 
 - `description=`: its help text
+- `default_help=` (options and positionals): shown as `[default: ...]` instead of the default, e.g. for one computed
+  after parsing
 - `long=` (options and flags): its long key -- defaults to the field name with `_` as `-`; `long=False` for a short-only
   one
 - `metavar=` (options and positionals): its value's placeholder in help, e.g. `DIR`; a positional's errors use it

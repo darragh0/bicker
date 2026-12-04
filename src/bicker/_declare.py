@@ -25,6 +25,8 @@ class Declaration:
     is_pos: bool = False
     custom_metavar: str | None = None
     description: str | None = None
+    # Shown in help in place of the default, e.g. for one computed after parsing
+    default_help: str | None = None
     nargs: Nargs | None = None
     # `parse=` converts a single value, `each=` a list's items
     parse: Callable[[str], object] | None = None
@@ -39,6 +41,7 @@ class Declaration:
 
 class _PosOptions(TypedDict, total=False):
     description: str | None
+    default_help: str | None
     metavar: str | None
     nargs: Nargs | None
     any_of: str | None
@@ -48,6 +51,7 @@ class _OptOptions(TypedDict, total=False):
     short: str | None
     long: str | Literal[False] | None
     description: str | None
+    default_help: str | None
     metavar: str | None
     nargs: Nargs | None
     group: str
@@ -92,6 +96,7 @@ def pos(
     default: object = MISSING,
     *,
     description: str | None = None,
+    default_help: str | None = None,
     metavar: str | None = None,
     nargs: Nargs | None = None,
     any_of: str | None = None,
@@ -108,6 +113,8 @@ def pos(
         default: The value used when the positional isn't given. Omit it to make the
             positional required.
         description: The help text for this positional.
+        default_help: Shown in help as `[default: ...]` in place of the default, e.g. for one
+            computed after parsing.
         metavar: The positional's name in help and errors, e.g. `DIR`. Defaults to the field
             name.
         nargs: How many values a `list[T]` positional takes: exactly `n`, or `(min, max)` with
@@ -126,6 +133,7 @@ def pos(
         is_pos=True,
         custom_metavar=metavar,
         description=description,
+        default_help=default_help,
         nargs=nargs,
         parse=parse,
         each=each,
@@ -164,6 +172,7 @@ def opt(
     short: str | None = None,
     long: str | Literal[False] | None = None,
     description: str | None = None,
+    default_help: str | None = None,
     metavar: str | None = None,
     nargs: Nargs | None = None,
     group: str = "Options",
@@ -185,6 +194,8 @@ def opt(
         long: A long key like `--count`. Defaults to the field name, e.g. `--dry-run` for
             `dry_run`. Pass `False` for a short-only option.
         description: The help text for this option.
+        default_help: Shown in help as `[default: ...]` in place of the default, e.g. for one
+            computed after parsing.
         metavar: The value's placeholder in help. Defaults to `{a,b}` for a `Literal`, and
             the field name in uppercase otherwise.
         nargs: How many times a `list[T]` option can be given: exactly `n`, or `(min, max)`
@@ -206,6 +217,7 @@ def opt(
         custom_long=long,
         custom_metavar=metavar,
         description=description,
+        default_help=default_help,
         nargs=nargs,
         parse=parse,
         each=each,

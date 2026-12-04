@@ -187,3 +187,19 @@ def test_positional_metavar_in_help_and_errors(capsys: pytest.CaptureFixture[str
     with pytest.raises(SystemExit):
         _ = parse_args(WithMetavar, ["a", "x"], prog="tool")
     assert 'error: N expects int, got "x"\n' in capsys.readouterr().err
+
+
+class ComputedDefault:
+    src: str = pos("a", default_help="the current folder")
+    out: str | None = opt(short="-o", default_help="runs/<name of src>")
+
+
+@pytest.mark.parametrize("show_defaults", [True, False])
+def test_default_help_replaces_the_default(
+    capsys: pytest.CaptureFixture[str], *, show_defaults: bool
+) -> None:
+    with pytest.raises(SystemExit):
+        _ = parse_args(ComputedDefault, ["-h"], prog="tool", show_defaults=show_defaults)
+    out = capsys.readouterr().out
+    shown = ("[default: the current folder]" in out, "[default: runs/<name of src>]" in out)
+    assert shown == (show_defaults, show_defaults)

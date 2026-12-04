@@ -225,6 +225,8 @@ class HelpRenderer:
 
     def _default_note(self, field: Field) -> str | None:
         """`[default: 800]`, or `None` for a default not worth showing: none, `False` or empty."""
+        if field.decl.default_help:
+            return self._st(f"[default: {field.decl.default_help}]", Styles.DEFAULT)
         default = field.decl.default
         if default is MISSING or default is None or field.is_flag:
             return None
