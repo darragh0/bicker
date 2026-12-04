@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import re
 import shutil
 from dataclasses import MISSING, dataclass
 from typing import TYPE_CHECKING, Final, Literal, TextIO, cast, final
 
 from bicker._spec import as_text
-from bicker._style import Style, Styles, style, value_style, visible_len
+from bicker._style import Style, Styles, style, use_color, value_style, visible_len
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Sequence
@@ -16,6 +17,10 @@ type HelpKey = Literal["-h", "--help"]
 type VersionKey = Literal["-V", "--version"]
 
 _PAD: Final = "  "
+
+# A Markdown code span: text between equal runs of backticks, e.g. `x` or ``a `b` c``; or an
+# escaped backtick, \`
+_CODE_SPAN: Final = re.compile(r"\\`|(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 
 # Descriptions wrap at the terminal width, but never narrower than this
 _MIN_TEXT_WIDTH: Final = 20
@@ -63,11 +68,21 @@ class HelpRenderer:
         self._options = self._spec.options
         self._global_options = [field for spec in path[:-1] for field in spec.options]
 
+        # A code span naming an argument, e.g. `-v`, is styled like the argument
+        self._styles_by_name = _styles_by_key([*self._options, *self._global_options])
+        self._styles_by_name |= {field.label: field.style for field in self._positionals}
+        self._styles_by_name |= dict.fromkeys([*cfg.help_keys, *cfg.version_keys], Styles.FLAG)
+        self._styles_by_name |= {
+            name: Styles.COMMAND
+            for command in self._spec.commands.values()
+            for name in (command.name, *command.aliases)
+        }
+
     def help(self) -> str:
         cfg = self._cfg
 
         command_entries = [
-            (self._command_entry(command), _words(_summary(command.description)))
+            (self._command_entry(command), self._words(_summary(command.description)))
             for command in self._spec.commands.values()
         ]
         pos_entries = [
@@ -82,10 +97,10 @@ class HelpRenderer:
 
         if cfg.help_keys:
             help_entry = self._option_entry(cfg.help_keys, Styles.FLAG, None)
-            groups["Options"].append((help_entry, _words(cfg.help_description)))
+            groups["Options"].append((help_entry, self._words(cfg.help_description)))
         if cfg.version_keys:
             version_entry = self._option_entry(cfg.version_keys, Styles.FLAG, None)
-            groups["Options"].append((version_entry, _words(cfg.version_description)))
+            groups["Options"].append((version_entry, self._words(cfg.version_description)))
 
         entry_sections = [
             ("Commands", command_entries),
@@ -108,7 +123,7 @@ class HelpRenderer:
 
         sections = [self.usage()]
         if description:
-            sections.append(description)
+            sections.append(self._code(description))
         for title, entries in entry_sections:
             if entries:
                 lines = [
@@ -123,7 +138,7 @@ class HelpRenderer:
         text = "\n\n".join(sections)
         if epilog:
             # Whitespace (e.g. "\n" for a trailing blank line) is added as is, not as a section
-            text += epilog if epilog.isspace() else f"\n\n{epilog}"
+            text += epilog if epilog.isspace() else f"\n\n{self._code(epilog)}"
         return text
 
     def usage(self) -> str:
@@ -184,6 +199,25 @@ class HelpRenderer:
         many = "" if exactly_one else self._st("...", Styles.ELLIPSIS)
         return self._st(choices, Styles.USAGE_GROUP) + many
 
+    def _words(self, text: str | None) -> list[str]:
+        return self._code(text).split() if text else []
+
+    def _code(self, text: str) -> str:
+        """Style Markdown code spans when colored; uncolored text is left as written."""
+        if not use_color(self._stream):
+            return text
+
+        def styled(span: re.Match[str]) -> str:
+            if not span[1]:  # An escaped backtick
+                return "`"
+            code = span[2]
+            # As in Markdown, one space each side is dropped, so a span can start with a backtick
+            if code.startswith(" ") and code.endswith(" ") and code.strip():
+                code = code[1:-1]
+            return self._st(code, self._styles_by_name.get(code, Styles.CODE))
+
+        return _CODE_SPAN.sub(styled, text)
+
     def _st(self, text: str, style_: Style) -> str:
         return style(text, style_, self._stream)
 
@@ -221,7 +255,7 @@ class HelpRenderer:
     def _field_words(self, field: Field) -> list[str]:
         """Split the description into words, then add `[default: ...]` if it's shown."""
         note = self._default_note(field) if self._cfg.show_defaults else None
-        return [*_words(field.decl.description), *([note] if note else [])]
+        return [*self._words(field.decl.description), *([note] if note else [])]
 
     def _default_note(self, field: Field) -> str | None:
         """`[default: 800]`, or `None` for a default not worth showing: none, `False` or empty."""
@@ -294,10 +328,6 @@ def _wrap(words: Sequence[str], width: int) -> list[str]:
         else:
             lines[-1] += " " + word
     return lines
-
-
-def _words(text: str | None) -> list[str]:
-    return text.split() if text else []
 
 
 def _summary(description: str | None) -> str | None:

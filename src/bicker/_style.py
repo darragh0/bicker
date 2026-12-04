@@ -34,14 +34,18 @@ class Styles:
     USAGE_OPTIONAL_POS: Final = Style("2;96", "[{}]")
     USAGE_OPT: Final = Style("96;2", "[{}]")
     USAGE_GROUP: Final = Style("96", "({})")
+    CODE: Final = Style("36")
+
+
+def use_color(stream: TextIO | None = None) -> bool:
+    """Whether output to `stream` (stderr by default) is colored: a terminal, without `NO_COLOR`."""
+    out = stream or sys.stderr
+    return out is not None and out.isatty() and not os.environ.get("NO_COLOR")
 
 
 def style(text: str, style_: Style, stream: TextIO | None = None) -> str:
-    out = stream or sys.stderr
-    use_color = out is not None and out.isatty() and not os.environ.get("NO_COLOR")
     fmted = style_.fmt.format(text)
-
-    if not use_color:
+    if not use_color(stream):
         return fmted
 
     start = f"\x1b[{style_.code}m"

@@ -176,6 +176,12 @@ CLI parsing follows GNU conventions:
 `parse_args` takes `description=`, `epilog=` and `examples=` for the help page, `version=` to add a `--version` option,
 and other settings like `prog=` and `help_keys=`. See docstring for more.
 
+On a terminal, text in backticks is styled as code in descriptions, the epilog and command docstrings, like in Markdown:
+
+- `` `x` `` is code; `` `-v` `` (any of the program's keys, positionals or commands) is styled like it is in help
+- ``` ``a `b` c`` ``` is code containing backticks; `` \` `` is a lone backtick
+- Without color, the text is shown as written
+
 ## Not supported (yet)
 
 - Custom colors

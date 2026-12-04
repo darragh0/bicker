@@ -74,3 +74,39 @@ def test_examples_color_commands_and_their_options(monkeypatch: pytest.MonkeyPat
     assert ANSI_CODE.sub("", example) == "  tool -v build -r x"
     # Every word but the plain value "x" is colored
     assert re.findall(r"\x1b\[(?!0m)[0-9;]+m([^\x1b]+)", example) == ["tool", "-v", "build", "-r"]
+
+
+class Described:
+    """Run it."""
+
+    fitness: str | None = opt(
+        short="-f",
+        description=r"Defines `fitness(program)`, unless `-v`; ``a `b` c`` and \` and `` `x` ``",
+    )
+    verbose: bool = flag(short="-v")
+
+
+def described_help(monkeypatch: pytest.MonkeyPatch, *, isatty: bool) -> str:
+    stdout = Terminal() if isatty else io.StringIO()
+    monkeypatch.setattr(sys, "stdout", stdout)
+    with pytest.raises(SystemExit):
+        _ = parse_args(Described, ["-h"], prog="tool", epilog="See `docs/`.")
+    return stdout.getvalue()
+
+
+def test_code_spans_are_styled_on_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    out = described_help(monkeypatch, isatty=True)
+    plain = ANSI_CODE.sub("", out)
+    assert "Defines fitness(program), unless -v; a `b` c and ` and `x`" in " ".join(plain.split())
+    assert plain.endswith("\n\nSee docs/.\n")
+    # Code in the code style; an argument's name in its own style
+    assert "\x1b[36mfitness(program)\x1b[0m" in out
+    assert "\x1b[96m-v\x1b[0m;" in out
+    assert "\x1b[36mdocs/\x1b[0m" in out
+
+
+def test_code_spans_are_left_as_written_without_color(monkeypatch: pytest.MonkeyPatch) -> None:
+    out = described_help(monkeypatch, isatty=False)
+    assert r"``a `b` c`` and \` and `` `x` ``" in " ".join(out.split())
+    assert out.endswith("\n\nSee `docs/`.\n")
