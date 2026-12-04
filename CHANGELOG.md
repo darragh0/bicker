@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-04
+
+### Added
+
+- `metavar=` on `pos()`: the positional's name in help and errors, e.g. `DIR`
+- `any_of=` groups: at least one of the tagged arguments must be given, shown in usage as `(DIR | -g BNF)...`; with the
+  same `exclusive=` tag, exactly one, shown as `(--json | --yaml)`
+
+### Fixed
+
+- A whitespace-only epilog, e.g. `"\n"`, is added as is instead of as a section after a blank line
+
 ## [2.2.1] - 2026-12-04
 
 ### Fixed
@@ -63,7 +75,8 @@ Initial release.
 - Colored output on terminals, respecting `NO_COLOR`
 - Python 3.12+, no dependencies
 
-[Unreleased]: https://github.com/darragh0/bicker/compare/v2.2.1...HEAD
+[Unreleased]: https://github.com/darragh0/bicker/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/darragh0/bicker/compare/v2.2.1...v2.4.0
 [2.2.1]: https://github.com/darragh0/bicker/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/darragh0/bicker/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/darragh0/bicker/compare/v2.0.0...v2.1.0

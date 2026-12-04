@@ -84,7 +84,7 @@ wheels = [
 
 [[package]]
 name = "bicker"
-version = "2.2.1"
+version = "2.4.0"
 source = { editable = "." }
 
 [package.dev-dependencies]
