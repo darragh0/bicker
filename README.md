@@ -109,6 +109,7 @@ A list positional must come last, unless `nargs` fixes its count.
 - Any marker with these attributes works: from annotated-types, pydantic, your own, or bicker's aliases:
   - `PositiveInt`, `NonNegativeInt`, `PositiveFloat` and `NonNegativeFloat`
   - `ExistingFile`, `ExistingDir` and `ExistingPath`
+- pydantic's `Field()` isn't read; use its types (`PositiveInt`) or annotated-types markers
 
 ```python
 class Args:
