@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-04
+
+### Added
+
+- Limits from `Annotated` markers, read by attribute so annotated-types, pydantic and custom markers all work:
+  - `gt`, `ge`, `lt`, `le` for numbers, e.g. `--runs: must be at least 1, got 0`
+  - `min_length`, `max_length` for strings
+  - `path_type` (`"file"`, `"dir"` or `"any"`) for paths that must exist, e.g. `-g: no such file: "x.bnf"`
+- Aliases: `PositiveInt`, `NonNegativeInt`, `PositiveFloat`, `NonNegativeFloat`, `ExistingFile`, `ExistingDir` and
+  `ExistingPath`
+
 ## [2.4.0] - 2026-12-04
 
 ### Added
@@ -75,7 +86,8 @@ Initial release.
 - Colored output on terminals, respecting `NO_COLOR`
 - Python 3.12+, no dependencies
 
-[Unreleased]: https://github.com/darragh0/bicker/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/darragh0/bicker/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/darragh0/bicker/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/darragh0/bicker/compare/v2.2.1...v2.4.0
 [2.2.1]: https://github.com/darragh0/bicker/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/darragh0/bicker/compare/v2.1.0...v2.2.0
