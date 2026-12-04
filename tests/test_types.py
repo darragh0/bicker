@@ -58,8 +58,8 @@ def test_paths_enums_and_parse() -> None:
     ("argv", "message"),
     [
         (["a", "-c", "green"], '-c must be one of: "red", "dark-blue"'),
-        (["a", "--when", "soon"], 'error: --when expects date, got "soon"'),
-        (["a", "--days", "x"], 'error: --days expects date, got "x"'),
+        (["a", "--when", "soon"], "error: --when: Invalid isoformat string: 'soon'"),
+        (["a", "--days", "x"], "error: --days: Invalid isoformat string: 'x'"),
     ],
 )
 def test_errors(argv: list[str], message: str, capsys: pytest.CaptureFixture[str]) -> None:
@@ -68,18 +68,34 @@ def test_errors(argv: list[str], message: str, capsys: pytest.CaptureFixture[str
     assert message in capsys.readouterr().err
 
 
-def bad(text: str) -> int | str:
-    raise ValueError(text)
+def positive(text: str) -> int:
+    if (value := int(text)) < 1:
+        msg = f"must be at least 1, got {value}"
+        raise ValueError(msg)
+    return value
 
 
-class Union:
+def bad(_text: str) -> int | str:
+    raise ValueError
+
+
+class Custom:
+    runs: int = opt(1, parse=positive)
     num: int | str | None = opt(parse=bad)
 
 
-def test_parse_error_for_a_non_class_type(capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        # The converter's reason is shown, or a generic message if it gives none
+        (["--runs", "0"], "error: --runs: must be at least 1, got 0"),
+        (["--num", "x"], 'error: --num expects a valid value, got "x"'),
+    ],
+)
+def test_parse_errors(argv: list[str], message: str, capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
-        _ = parse_args(Union, ["--num", "x"])
-    assert 'error: --num expects a valid value, got "x"' in capsys.readouterr().err
+        _ = parse_args(Custom, argv)
+    assert message in capsys.readouterr().err
 
 
 def test_help_shows_enum_choices_and_defaults(capsys: pytest.CaptureFixture[str]) -> None:

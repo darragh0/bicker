@@ -252,9 +252,16 @@ def _convert(label: str, field: Field, raw: str) -> object:
     typ = field.value_typ
     try:
         value = convert(raw)
-    except ValueError:
-        expected = style(typ.__name__ if isinstance(typ, type) else "a valid value", Styles.TYPE)
-        msg = f"{style(label, field.style)} expects {expected}, got {style(raw, Styles.STR_VALUE)}"
+    except ValueError as e:
+        key = style(label, field.style)
+        # A custom converter's reason is for the user; Python's own (e.g. from `int`) is noise
+        if (field.decl.parse or field.decl.each) and (reason := str(e)):
+            msg = f"{key}: {reason}"
+        else:
+            expected = style(
+                typ.__name__ if isinstance(typ, type) else "a valid value", Styles.TYPE
+            )
+            msg = f"{key} expects {expected}, got {style(raw, Styles.STR_VALUE)}"
         raise _ParseError(msg) from None
 
     # A backstop for what type checkers miss (e.g. mypy with a default), so a converter's wrong
