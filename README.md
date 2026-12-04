@@ -75,7 +75,8 @@ Each also takes:
 - `description=`: its help text
 - `long=` (options and flags): its long key -- defaults to the field name with `_` as `-`; `long=False` for a short-only
   one
-- `metavar=` (options): its value's placeholder in help
+- `metavar=` (options and positionals): its value's placeholder in help, e.g. `DIR`; a positional's errors use it
+  too
 - `group=` (options and flags): the help heading it's listed under, `Options` by default
 - `exclusive=` (options and flags): a tag shared by options that can't be given together, e.g. `"format"`
 

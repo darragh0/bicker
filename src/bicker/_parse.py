@@ -305,20 +305,20 @@ def _parse_positionals(spec: Spec, raw_positionals: Sequence[str]) -> dict[Field
     # and (only possible for the last one) up to its max for a variable-count list
     for i, field in enumerate(pos_fields):
         if not rest:
-            if missing := [f.name for f in pos_fields[i:] if f.is_required]:
+            if missing := [f.label for f in pos_fields[i:] if f.is_required]:
                 noun = "positional" if len(missing) == 1 else "positionals"
                 msg = f"missing {noun}: {', '.join(style(name, Styles.POS) for name in missing)}"
                 raise _ParseError(msg)
             break
 
         if not field.is_list:
-            values[field] = _convert(field.name, field, rest.pop(0))
+            values[field] = _convert(field.label, field, rest.pop(0))
             continue
 
         _, high = field.nargs_range
         taken, rest = (rest, []) if high is None else (rest[:high], rest[high:])
-        _check_count(field.name, field, len(taken))
-        values[field] = [_convert(field.name, field, raw) for raw in taken]
+        _check_count(field.label, field, len(taken))
+        values[field] = [_convert(field.label, field, raw) for raw in taken]
 
     if rest:
         noun = "positional" if len(rest) == 1 else "positionals"

@@ -167,3 +167,23 @@ def test_descriptions_wrap_at_the_terminal_width(
         "  -h, --help       Show this message and exit\n"
     )
     assert capsys.readouterr().out.endswith(expected)
+
+
+class WithMetavar:
+    folder: str = pos(metavar="DIR", description="Where to look")
+    count: int = pos(1, metavar="N")
+
+
+def test_positional_metavar_in_help_and_errors(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        _ = parse_args(WithMetavar, ["-h"], prog="tool")
+    out = capsys.readouterr().out
+    assert out.startswith("Usage: tool DIR [N]\n")
+    assert "  DIR         Where to look\n" in out
+
+    with pytest.raises(SystemExit):
+        _ = parse_args(WithMetavar, [], prog="tool")
+    assert "error: missing positional: DIR\n" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        _ = parse_args(WithMetavar, ["a", "x"], prog="tool")
+    assert 'error: N expects int, got "x"\n' in capsys.readouterr().err

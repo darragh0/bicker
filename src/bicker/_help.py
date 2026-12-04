@@ -167,7 +167,7 @@ class HelpRenderer:
     def _pos_label(self, field: Field, optional_style: Style) -> str:
         """Style the positional's name, plus `...` if it takes many values."""
         style_ = Styles.POS if field.is_required else optional_style
-        return self._st(field.name + self._ellipsis(field), style_)
+        return self._st(field.label + self._ellipsis(field), style_)
 
     def _usage_option(self, field: Field) -> str:
         """`[-v]`, `[-t TAG]...` or `-n NAME`: brackets mark an option as optional."""

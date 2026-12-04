@@ -37,6 +37,7 @@ class Declaration:
 
 class _PosOptions(TypedDict, total=False):
     description: str | None
+    metavar: str | None
     nargs: Nargs | None
 
 
@@ -87,6 +88,7 @@ def pos(
     default: object = MISSING,
     *,
     description: str | None = None,
+    metavar: str | None = None,
     nargs: Nargs | None = None,
     parse: Callable[[str], object] | None = None,
     each: Callable[[str], object] | None = None,
@@ -101,6 +103,8 @@ def pos(
         default: The value used when the positional isn't given. Omit it to make the
             positional required.
         description: The help text for this positional.
+        metavar: The positional's name in help and errors, e.g. `DIR`. Defaults to the field
+            name.
         nargs: How many values a `list[T]` positional takes: exactly `n`, or `(min, max)` with
             `None` for no max. Defaults to at least 1, or at least 0 when `default` is given.
         parse: Turns the value's text into the field's type, for a type bicker doesn't support
@@ -113,6 +117,7 @@ def pos(
     return Declaration(
         default=default,
         is_pos=True,
+        custom_metavar=metavar,
         description=description,
         nargs=nargs,
         parse=parse,

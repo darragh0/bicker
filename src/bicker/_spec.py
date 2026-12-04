@@ -77,7 +77,9 @@ class Field:
 
     @property
     def label(self) -> str:
-        """The key used in messages: the long key, or the short one for a short-only option."""
+        """Its name in messages: a positional's metavar or name, else the long (or only) key."""
+        if self.decl.is_pos:
+            return self.decl.custom_metavar or self.name
         return self.keys[-1]
 
     @property
