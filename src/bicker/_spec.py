@@ -388,9 +388,13 @@ def _check_constraints(field: Field) -> None:
     if constraints.has_lengths and typ is not str:
         msg = f"{field.name!r} has min_length/max_length limits, so it must be a str"
         raise TypeError(msg)
+    if constraints.path_type and typ is not Path:
+        msg = f"{field.name!r} has a path_type, so it must be a Path"
+        raise TypeError(msg)
 
+    # A default path may not exist until the program runs, so only given paths are checked
     default = field.decl.default
-    if default is MISSING or default is None:
+    if default is MISSING or default is None or constraints.path_type:
         return
     for value in cast("list[object]", default) if field.is_list else [default]:
         if reason := constraints.error(value, repr):

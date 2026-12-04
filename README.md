@@ -105,11 +105,14 @@ A list positional must come last, unless `nargs` fixes its count.
 **Limits** come from `Annotated` markers, and are checked on each value:
 
 - `gt`, `ge`, `lt`, `le` for numbers; `min_length`, `max_length` for strings
-- Any marker with these attributes works: from annotated-types, pydantic, your own, or bicker's `PositiveInt`,
-  `NonNegativeInt`, `PositiveFloat` and `NonNegativeFloat`
+- `path_type` for paths: `"file"`, `"dir"` or `"any"`, which must exist (given paths only, not defaults)
+- Any marker with these attributes works: from annotated-types, pydantic, your own, or bicker's aliases:
+  - `PositiveInt`, `NonNegativeInt`, `PositiveFloat` and `NonNegativeFloat`
+  - `ExistingFile`, `ExistingDir` and `ExistingPath`
 
 ```python
 class Args:
+    folder: ExistingDir = pos()  # error: folder: no such directory: "nope"
     runs: PositiveInt = opt(1)  # error: --runs: must be at least 1, got 0
     name: Annotated[str, MaxLen(20)] = opt("run")  # from annotated_types
 ```
